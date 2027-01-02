@@ -8,6 +8,7 @@
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import StateGrid from "$kit/list-query/StateGrid.svelte";
 	import QueryScreen from "$kit/list-query/QueryScreen.svelte";
+	import QuerySelectionBar from "$kit/list-query/QuerySelectionBar.svelte";
 	import { statefulPushState, pageAt } from "$kit/fixtures/router.svelte.js";
 	import { KIT_MEMBERS_DEF, kitVerein } from "$kit/fixtures/list-query/defs.js";
 	import type { ListQueryController } from "./controller.js";
@@ -193,6 +194,40 @@
 	}}
 >
 	{#snippet template()}{#snippet body()}<QueryScreen kind="inbox" search="?kategorie=Bewirtung" />{/snippet}{@render screen(body)}{/snippet}
+</Story>
+
+<!--
+	A whole list page: head, key figures, query row, rows. On a small tablet (744 px)
+	it has the wide form, with the search over the filters and the figures in one row.
+-->
+<Story
+	name="List page"
+	exportName="ListPage"
+	argTypes={{
+		narrowBy: { type: "string", control: false, table: { disable: true } }, // the deprecated way back, for the width spec
+		selecting: { control: "boolean", description: "Story arg, not a component prop: a selection runs." },
+		filtered: { control: "boolean", description: "Story arg, not a component prop: a filter is set." },
+		tools: { control: "boolean", description: "Story arg, not a component prop: a view switch and two actions." },
+	} as never}
+	args={{ selecting: false, filtered: false, tools: true } as never}
+>
+	{#snippet template(args)}
+		{@const a = args as unknown as { narrowBy?: "window"; selecting: boolean; filtered: boolean; tools: boolean }}
+		{#snippet body()}
+			{#key `${a.selecting} ${a.filtered}`}
+				<QueryScreen
+					kind="members"
+					narrowBy={a.narrowBy}
+					selectionBar={QuerySelectionBar}
+					figures
+					tools={a.tools}
+					search={a.selecting || a.filtered ? "?beitrag=offen" : undefined}
+					selecting={a.selecting ? "visible" : undefined}
+				/>
+			{/key}
+		{/snippet}
+		{@render screen(body)}
+	{/snippet}
 </Story>
 
 <!-- The three anatomies on the same list. -->

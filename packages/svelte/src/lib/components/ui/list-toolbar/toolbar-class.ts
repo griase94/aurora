@@ -18,8 +18,9 @@
  */
 
 /**
- * The ONE control geometry of a list toolbar: 44px on mobile, 40px
- * from md, `rounded-control`. Every control in the row wears it — the
+ * The ONE control geometry of a list toolbar: 44px in a window under 48rem,
+ * 40px from there and 44 under a finger, `rounded-control`. The window decides
+ * in both forms of a list's head. Every control in the row wears it — the
  * mixed 44/40/36 heights were what made the old toolbar read as a pile of
  * loose controls instead of one line.
  *
@@ -33,7 +34,8 @@
  * one outline.
  *
  * It deliberately sets NO display utility. Callers hide a control with
- * `max-md:hidden`, and a bare `hidden` would lose to an unprefixed
+ * `list-phone:hidden` in a list's head (`max-md:hidden` outside one),
+ * and a bare `hidden` would lose to an unprefixed
  * `inline-flex` if this string carried one — which is exactly what
  * TOOLBAR_BUTTON below does carry, and why the guard in
  * `responsive-visibility.test.ts` pins the difference.
@@ -58,24 +60,25 @@ export const TOOLBAR_BUTTON = `inline-flex items-center gap-1.5 whitespace-nowra
 
 /**
  * header-action: where a list's ONE primary action
- * stands on a phone (below md).
+ * stands in the head's phone form.
  *   "row" (recommended, the spec's rule): a full-width labelled button
  *     on a line of its own under the title and meta. It names the action in
  *     words; it scrolls away with the page while the stuck title bar keeps
  *     title, meta and tools.
  *   "square": a 44px square with the glyph on the title line, the
  *     word for screen readers only. It stays in the stuck title bar.
- * From md both read the same: a 40px button with its word, on the title line.
+ * In the wide form both read the same: a button with its word, on the title line.
  * ListHead and PageHeader take it as `primaryPlacement`, defaulting to this.
  */
 export type HeaderAction = "row" | "square";
 export const HEADER_ACTION: HeaderAction = "row";
 
 /**
- * The one primary CTA of a list, as ONE node across both viewports.
+ * The one primary CTA of a list, as ONE node in both forms.
  *
- * `Button size="md"` is already 44px on a phone and 40px from md. Under the
- * "square" placement a phone drops the word and makes the box a square;
+ * Under the "square" placement a head in the phone form drops the word and makes the
+ * box a square (a title line of the app's own that is no ListHead does so in a
+ * window under 48rem);
  * under "row" (the default) the head gives the button the full width and the
  * word stays. Both read the placement from the head's primary slot
  * (`data-primary-placement`), so one constant serves both and a specimen page can switch
@@ -99,7 +102,8 @@ export const HEADER_ACTION: HeaderAction = "row";
  * components in it, so that importing a string costs a string.
  */
 export const PRIMARY_COMPACT =
-  "in-data-[primary-placement=square]:max-md:w-11 in-data-[primary-placement=square]:max-md:justify-center in-data-[primary-placement=square]:max-md:px-0";
+  "in-data-[primary-placement=square]:list-phone:w-11 in-data-[primary-placement=square]:list-phone:justify-center in-data-[primary-placement=square]:list-phone:px-0 [[data-primary-placement=square]:not([data-slot=list-head-primary])_&]:max-md:w-11 [[data-primary-placement=square]:not([data-slot=list-head-primary])_&]:max-md:justify-center [[data-primary-placement=square]:not([data-slot=list-head-primary])_&]:max-md:px-0";
 
-/** The primary's word: hidden on a phone only under the "square" placement. */
-export const PRIMARY_LABEL = "in-data-[primary-placement=square]:max-md:sr-only";
+/** The primary's word: hidden in the phone's form only, under the "square" placement. */
+export const PRIMARY_LABEL =
+  "in-data-[primary-placement=square]:list-phone:sr-only [[data-primary-placement=square]:not([data-slot=list-head-primary])_&]:max-md:sr-only";

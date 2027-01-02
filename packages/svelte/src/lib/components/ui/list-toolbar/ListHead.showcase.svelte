@@ -86,9 +86,9 @@
 {/snippet}
 {#snippet filterTrigger(placement: "row" | "bar")}
   {#if placement === "row"}
-    <button type="button" class="max-md:hidden {TOOLBAR_BUTTON}"><SlidersHorizontal class="size-4 shrink-0" aria-hidden="true" />Filter</button>
+    <button type="button" class="list-phone:hidden {TOOLBAR_BUTTON}"><SlidersHorizontal class="size-4 shrink-0" aria-hidden="true" />Filter</button>
   {:else}
-    <Button variant="ghost" size="icon" class="md:hidden" aria-label="Filter öffnen"><SlidersHorizontal class="size-5" aria-hidden="true" /></Button>
+    <Button variant="ghost" size="icon" class="list-wide:hidden" aria-label="Filter öffnen"><SlidersHorizontal class="size-5" aria-hidden="true" /></Button>
   {/if}
 {/snippet}
 {#snippet sortControl(placement: "row" | "bar")}

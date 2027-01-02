@@ -30,6 +30,8 @@
 /* The data-state variants bits-ui components are written against, inlined
    from shadcn-svelte's stylesheet, so the core imports no outside CSS. */
 @import "./data-variants.css";
+/* The two forms of a list's parts: `list-phone:`, `list-wide:`, `kpis-phone:`, `kpis-wide:`. */
+@import "./list-variants.css";
 /* The tokens as a Tailwind theme: the Aurora theme's values and the bridge
    onto Tailwind's namespaces (@aurora/tokens/tailwind.css). */
 @import "@griase94/aurora-tokens/tailwind.css";

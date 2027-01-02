@@ -6,22 +6,13 @@ import { cleanup, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Harness from "./ListHead.title.test.svelte";
-import { selection } from "./ListHead.test.fixtures.js";
+import { selection, wideHead, wideWindow } from "./ListHead.test.fixtures.js";
 
-const width = (belowMd: boolean) =>
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((media: string) => ({
-      media,
-      matches: belowMd && media.includes("48rem"),
-      addEventListener() {},
-      removeEventListener() {},
-    })),
-  );
+const width = (phone: boolean) => wideHead(() => !phone);
 
 afterEach(() => {
   cleanup();
-  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const last = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls.at(-1)?.[0];
@@ -79,7 +70,7 @@ describe("ListHead hands its title to the shell", () => {
     expect(last(onTitle)).toBe("Open fees");
   });
 
-  it("takes it back in selection on a phone, and keeps it from md up", async () => {
+  it("takes it back in selection in the phone's form, and keeps it in the wide form", async () => {
     for (const [phone, during] of [
       [true, null],
       [false, "Members"],
@@ -94,6 +85,23 @@ describe("ListHead hands its title to the shell", () => {
       await view.rerender({ selection: null });
       expect(last(onTitle)).toBe("Members");
       cleanup();
+    }
+  });
+
+  it("keeps it in the phone's form from a 48rem window, where the bar draws the exit", async () => {
+    for (const handheld of [false, true]) {
+      width(true);
+      if (!handheld) wideWindow();
+      const onTitle = vi.fn();
+      const view = render(Harness, {
+        props: { title: "Members", bar: true, onTitle },
+      });
+      await view.rerender({ selection: selection() });
+      await tick();
+      expect(last(onTitle)).toBe(handheld ? null : "Members");
+      expect(!!view.queryByTestId("selection-exit")).toBe(handheld);
+      cleanup();
+      vi.restoreAllMocks();
     }
   });
 });

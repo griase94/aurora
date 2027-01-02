@@ -1,0 +1,148 @@
+/* ── The form of a list's parts ───────────────────────────────────────────
+   Read by ListHead, QueryRow and StatCardStrip.
+
+   1. The part as a container: `list-phone:` and `list-wide:` ask it
+   (styles/list-variants.css). A query row that a ListHead draws leaves the answer to
+   the head. A strip of key figures has a name of its own (`kpis-phone:`), and
+   `kpis-box` for what hangs on its width alone. With the deprecated
+   `narrowBy="window"` a part is no such container: the window answers by itself.
+
+   2. The carrier of a form. ListHead and QueryRow draw a snippet once per form
+   and show the one of the form they have.
+
+   A snippet that hides its own carrier by the window (`max-md:hidden` on the
+   wide form's, `md:hidden` on the phone's) would leave a head no filter where
+   the two disagree. The slot decides alone: it is not drawn in the other form,
+   and here the class that hides its child is undone, to the display its other
+   classes give it. A plain `hidden` is the app's own word and stays.
+
+   Window queries on purpose: they answer classes that ask the window. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  /* The wide form in a small window: its field is 44px high there
+     (toolbar-class.ts), and so are the buttons beside it, also with a mouse. The chips of a quick row
+     are not, and the row's name stands level with them. */
+  @media (width < 48rem) {
+    @container list (width >= 34rem) {
+      [data-slot="toolbar-row"],
+      [data-slot="query-row"] > :not([data-quick-phone]) {
+        --au-control-h-row: 2.75rem;
+      }
+    }
+  }
+
+  /* Hooks, set on :root by an app or on the list itself:
+       --au-list-line-gap: between the search and the filters of a ListHead where they
+         take two lines. Unset it is 1rem, as in a QueryRow.
+       --au-list-quick-align: where the name of a quick row stands beside chips that
+         wrap. Unset it is `flex-start`, their first line; `center` is their middle.
+       --au-list-selection-align: where a selection stands over tools of two lines.
+         Unset it is `flex-end`, the line next to the list; `flex-start` is the first. */
+  [data-list-measure="head"] {
+    --_list-line-gap: var(--au-list-line-gap, 1rem);
+  }
+
+  /* `narrowBy="window"` is the old look as a whole: these three too. */
+  [data-narrow-by] {
+    --au-list-line-gap: 0.5rem;
+    --au-list-quick-align: center;
+    --au-list-selection-align: flex-start;
+  }
+
+  /* One column for a very narrow strip was a phone's alone there. */
+  [data-kpis-narrow-by] {
+    --_kpis-box: none;
+  }
+
+  @media (width < 48rem) {
+    [data-kpis-narrow-by] {
+      --_kpis-box: kpis-box;
+    }
+  }
+}
+
+/* The containers. Their names win over one an app puts in `class`: without its own a part
+   would show both forms. */
+@layer utilities {
+  [data-list-measure="head"][data-list-measure]:not([data-narrow-by]) {
+    container: list / inline-size;
+  }
+
+  [data-slot="query-row"][data-slot] {
+    container: qr list / inline-size;
+  }
+
+  [data-slot="toolbar-row"] > [data-slot="query-row"][data-slot],
+  [data-slot="query-row"][data-narrow-by][data-narrow-by] {
+    container-name: qr;
+  }
+
+  .kpi-cq.kpi-cq {
+    container: var(--_kpis-box, kpis kpis-box) / inline-size;
+  }
+
+  /* The field beside the buttons above: its own height is a utility. */
+  @media (width < 48rem) {
+    @container list (width >= 34rem) {
+      [data-slot="query-row"] [data-slot="search-field"] > div {
+        min-block-size: 2.75rem;
+      }
+    }
+  }
+}
+
+@layer utilities {
+  [data-form-slot] > * {
+    --_form-display: block;
+  }
+
+  [data-form-slot] > :is(button, a) {
+    --_form-display: inline-flex;
+  }
+
+  [data-form-slot] > [class~="inline-flex"] {
+    --_form-display: inline-flex;
+  }
+
+  [data-form-slot] > [class~="flex"] {
+    --_form-display: flex;
+  }
+
+  [data-form-slot] > [class~="grid"] {
+    --_form-display: grid;
+  }
+
+  [data-form-slot] > [class~="contents"] {
+    --_form-display: contents;
+  }
+
+  /* A display for one side of 48rem is the one the class that hides stood beside. */
+  [data-form-slot] > :is([class~="md:inline-flex"], [class~="max-md:inline-flex"]) {
+    --_form-display: inline-flex;
+  }
+
+  [data-form-slot] > :is([class~="md:flex"], [class~="max-md:flex"]) {
+    --_form-display: flex;
+  }
+
+  [data-form-slot] > :is([class~="md:grid"], [class~="max-md:grid"]) {
+    --_form-display: grid;
+  }
+
+  [data-form-slot] > :is([class~="md:contents"], [class~="max-md:contents"]) {
+    --_form-display: contents;
+  }
+
+  @media (width < 48rem) {
+    [data-form-slot="wide"] > [class~="max-md:hidden"]:not([hidden], [class~="hidden"]) {
+      display: var(--_form-display);
+    }
+  }
+
+  @media (width >= 48rem) {
+    [data-form-slot="phone"] > [class~="md:hidden"]:not([hidden], [class~="hidden"]) {
+      display: var(--_form-display);
+    }
+  }
+}

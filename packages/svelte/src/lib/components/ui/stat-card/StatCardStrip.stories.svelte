@@ -16,12 +16,12 @@
 		importLine: IMPORT_LINE,
 		status: "gap",
 		purpose:
-			"The container that gives a row of StatCards its discipline: two columns on a phone, an equal-width row from md, the rail from 2240.",
+			"The container that gives a row of StatCards its discipline: two columns on a phone, an equal-width row in the wide form, the rail from 2240.",
 		source: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte",
 		lineage: "kit-original",
 		anatomy: [
 			{ n: 1, label: "The strip — carries data-density and data-orientation", selector: '[data-slot="stat-card-strip"]' },
-			{ n: 2, label: "The meter — the same figures as a proportion, 4 px above the cells", selector: '[data-testid="kpi-strip-compact"] > div:first-child' },
+			{ n: 2, label: "The meter — the same figures as a proportion, 4 px above the cells", selector: '[data-testid="kpi-strip-compact"] > div > div:first-child' },
 			{ n: 3, label: "The summary — 44 px, the first thing a phone reads", selector: '[data-testid="kpi-strip-summary"]' },
 			{ n: 4, label: "The cells — one card with hairlines instead of N cards with gaps", selector: '[data-testid="kpi-strip-cells"]' },
 		],
@@ -34,7 +34,7 @@
 		],
 		canon: [
 			{ size: "summary", classes: "h-11 — 44 px", guard: "44 px hit area — no test pins it (see Known gaps)" },
-			{ size: "cell (compact, < md)", classes: "56 px budget, label 11 px mixed case", guard: "stat-card-strip-compact.test.ts — every override is max-md:" },
+			{ size: "cell (compact, in the phone form)", classes: "56 px budget, label 11 px mixed case", guard: "stat-card-strip-compact.test.ts — every override is kpis-phone:" },
 		],
 		tokens: ["--card", "--hairline", "--ink-700", "--ink-500", "--ring", "--au-list-max-width"],
 		related: ["StatCard", "ListHead", "PageShell"],
@@ -46,18 +46,18 @@
 				date: "2026-09-09",
 				ruling:
 					"Density is a breakpoint switch inside ONE DOM, not two strips behind media queries — otherwise every figure stands in the document twice.",
-				ref: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:15-27",
+				ref: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:16-28",
 			},
 			{
 				date: "2026-09-09",
 				ruling:
 					"Folded means invisible — the cells are links, and a 0fr fold alone does not take them out of the tab ring.",
-				ref: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:193-211",
+				ref: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:222-236",
 			},
 			{
 				date: "2026-09-10",
 				ruling: "An odd last tile takes the whole row — the rule is the geometry, not a count the caller passes.",
-				ref: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:90-108",
+				ref: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:109-127",
 			},
 		],
 		knownIssues: [
@@ -68,13 +68,8 @@
 			},
 			{
 				date: "2026-09-29",
-				what: "The Enter / Space row has no play() behind it. The summary button is md:hidden, so at the preview's desktop width there is nothing to focus; the toggle is proven by a click in stat-card-strip-compact.test.ts, not by keys.",
+				what: "The Enter / Space row has no play() behind it. The summary button shows in the phone form only, so on the preview's wide canvas there is nothing to focus; the toggle is proven by a click in stat-card-strip-compact.test.ts, not by keys.",
 				where: "packages/svelte/src/lib/components/ui/stat-card/stat-card-strip-compact.test.ts:56",
-			},
-			{
-				date: "2026-10-29",
-				what: "Four cards wrap 3 + 1 from md while the strip is narrower than about 676 px (four 160 px cards and three gaps): an orphan card on a tablet or in a narrow column, as a 768 frame shows. The fix is a container rule: four columns when four fit, else 2 × 2.",
-				where: "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:112",
 			},
 		],
 	};
@@ -110,7 +105,7 @@
 {/snippet}
 
 <!-- Three tiles: the last one sits at an odd position AND is last, so it takes
-     the whole row rather than leaving half a row empty (StatCardStrip.svelte:90-108). -->
+     the whole row rather than leaving half a row empty (StatCardStrip.svelte:109-127). -->
 {#snippet three()}
 	<StatCard label="Spenden" value={formatMoney(84_500)} format="money" sub={`Buchungsjahr ${YEAR}`} accentClass="bg-type-spende" />
 	<StatCard label="Bescheinigungen" value="12" format="count" sub="ausgestellt" />
@@ -143,7 +138,7 @@
 		</div>
 		<div>
 			<p class="mb-2 text-caps-label">
-				density="compact" — below md ONE card with hairlines, from md cards again
+				density="compact" — in the phone form ONE card with hairlines, from there cards
 			</p>
 			<StatCardStrip density="compact" label="Beitrags-Kennzahlen" children={four} />
 		</div>
@@ -160,7 +155,7 @@
 	<div class="flex flex-col gap-8">
 		<div>
 			<p class="mb-2 text-caps-label">
-				Collapsible, closed — from md CSS opens the fold, because the button is not rendered there at all
+				Collapsible, closed — in the wide form CSS opens the fold, because the button is not rendered there at all
 			</p>
 			<StatCardStrip density="compact" collapsible {summary} {meter} label="Beitrags-Kennzahlen" children={four} />
 		</div>

@@ -44,7 +44,7 @@
 		tone?: TriggerTone;
 		/** How „Alle“ looks while nothing narrows. */
 		allChip?: AllChipLook;
-		/** TF2-quick-phone: the quick row below md (QUICK_PHONE in list-query/knobs.ts). */
+		/** TF2-quick-phone: the quick row in the phone form (QUICK_PHONE in list-query/knobs.ts). */
 		quickPhone?: QuickPhone;
 		resultForm?: ResultLineForm;
 		viewPlacement?: ViewPlacement;
@@ -66,6 +66,12 @@
 		slashShortcut?: boolean;
 		/** A crowded row: a view switch before the search, two actions after the sort. */
 		tools?: boolean;
+		/** ListHead's deprecated way back to the window's form. */
+		narrowBy?: 'window';
+		/** The selection's bar, the docs' composed one unless a story names another. */
+		selectionBar?: Component<BulkBarProps>;
+		/** A strip of key figures over the row. */
+		figures?: boolean;
 		/**
 		 * The shipped head over the same rows (today's list): ListHead
 		 * without `query`, as the routes ship it before adoption: a title,
@@ -84,15 +90,16 @@
 	 * QueryRow and Overview pages draw this,
 	 * so every option is seen on the same real screen.
 	 */
-	import { onMount } from 'svelte';
+	import { onMount, type Component } from 'svelte';
 	import Send from '@lucide/svelte/icons/send';
 	import Download from '@lucide/svelte/icons/download';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import List from '@lucide/svelte/icons/list';
 	import type { ToolbarAction } from '../../../../../../packages/svelte/src/lib/components/ui/list-toolbar/tiers.js';
 	import ListHead from '../../../../../../packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte';
+	import { StatCard, StatCardStrip } from '../../../../../../packages/svelte/src/lib/components/ui/stat-card/index.js';
 	// The demo's bulk bar is the Mitglieder one, as on the page it mirrors.
-	import BulkBar from '../stand-ins/BulkBar.svelte';
+	import BulkBar, { type BulkBarProps } from '../stand-ins/BulkBar.svelte';
 	import QueryHarness from './QueryHarness.svelte';
 	import DemoList from './DemoList.svelte';
 	import SortButton from '../../../../../../packages/svelte/src/lib/components/ui/list-toolbar/SortButton.svelte';
@@ -159,6 +166,9 @@
 		groupByMonth = false,
 		slashShortcut = false,
 		tools = false,
+		narrowBy,
+		selectionBar = BulkBar,
+		figures = false,
 		legacy = false
 	}: QueryScreenProps = $props();
 	const lf = useListFormat();
@@ -244,6 +254,15 @@
 	});
 </script>
 
+{#snippet keyFigures()}
+	<StatCardStrip label="Key figures">
+		<StatCard label="Collected" value="€25,875.00" format="money" />
+		<StatCard label="Open" value="€4,120.00" format="money" />
+		<StatCard label="Overdue" value="€980.00" format="money" />
+		<StatCard label="Exempt" value="12" format="count" />
+	</StatCardStrip>
+{/snippet}
+
 <!-- An article: a demo screen is a self-contained composition, and its
      ListHead <header> must not become the docs page's banner landmark. -->
 <article class="min-w-0">
@@ -293,6 +312,8 @@
 		{:else}
 		<ListHead
 			title={setup.title}
+			{narrowBy}
+			kpi={figures ? keyFigures : undefined}
 			view={tools ? VIEW : undefined}
 			actions={tools ? ACTIONS : []}
 			query={{
@@ -332,7 +353,7 @@
 				// where the status pills end.
 				sumInset: selecting ? 'var(--card-pad)' : undefined
 			}}
-			selectionBar={BulkBar}
+			{selectionBar}
 			selection={selecting
 				? {
 						count: pick === 'all' ? snap.result.total : pick === 'none' ? 0 : Math.min(cap, snap.result.rows.length),

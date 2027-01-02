@@ -2206,7 +2206,7 @@ test("the top bar's fade stands down while an app's own head is stuck under it, 
     el.setAttribute("data-head-stuck", "");
   });
   await expect.poll(shown).toBe("1");
-  // ListHead's bar is pinned on a phone only; past that it says "stuck" and scrolls away.
+  // ListHead's line says "stuck" only while it is pinned (list-head-pinned.spec.ts), at any window.
   await page.locator("#own-head").evaluate((el) => {
     el.removeAttribute("data-head-stuck");
     el.removeAttribute("data-pinned-under");
@@ -2216,6 +2216,10 @@ test("the top bar's fade stands down while an app's own head is stuck under it, 
   await expect.poll(shown).toBe("0");
   await page.setViewportSize({ width: 1280, height: 640 });
   await page.evaluate(() => window.scrollTo(0, 400));
+  await expect.poll(shown).toBe("0");
+  await page.locator("#own-head").evaluate((el) => {
+    el.removeAttribute("data-stuck");
+  });
   await expect.poll(shown).toBe("1");
 });
 

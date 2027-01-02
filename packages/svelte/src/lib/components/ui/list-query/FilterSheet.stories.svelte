@@ -171,7 +171,7 @@
 <Story name="In a scope" exportName="InAScope">
 	{#snippet template()}
 		<AuroraRoot router={historyRouter()}>
-			<OverlayScope class="overflow-hidden rounded-surface bg-background shadow-elev-1" style="width: 744px; height: 600px"><FilterSheetDemo /></OverlayScope>
+			<OverlayScope class="overflow-hidden rounded-surface bg-background shadow-elev-1" style="width: 744px; max-width: 100%; height: 600px"><FilterSheetDemo /></OverlayScope>
 		</AuroraRoot>
 	{/snippet}
 </Story>

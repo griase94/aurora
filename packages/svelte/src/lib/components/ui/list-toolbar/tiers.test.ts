@@ -17,6 +17,7 @@ import {
   overflowDotClass,
   overflowLabel,
   markingActions,
+  rowInlineClass,
   type ActionTier,
   type ToolbarAction,
 } from "./tiers.js";
@@ -84,6 +85,22 @@ describe("action tiers", () => {
     expect(inlineClass("lg")).toBe("max-lg:hidden");
     expect(inlineClass("xl")).toBe("max-xl:hidden");
     expect(inlineClass("never")).toBe("hidden");
+  });
+});
+
+describe("the exported pair and the head's own row", () => {
+  // An app that builds its own row takes both, and its menu is portalled out of
+  // any head: a head's width in one of them would show an action twice.
+  it("asks the window at every tier, whatever stands around it", () => {
+    for (const tier of TIERS)
+      for (const cls of [inlineClass(tier), menuClass(tier)])
+        expect(cls, tier).not.toContain("@");
+  });
+
+  it("asks the head's width at `md` in the head's row, and to nothing else", () => {
+    expect(rowInlineClass("md")).toBe("list-phone:hidden");
+    for (const tier of ["lg", "xl", "never"] as const)
+      expect(rowInlineClass(tier)).toBe(inlineClass(tier));
   });
 });
 

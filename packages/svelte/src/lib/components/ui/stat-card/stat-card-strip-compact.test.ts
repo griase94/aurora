@@ -35,9 +35,9 @@ describe("StatCardStrip density=compact", () => {
     expect(screen.getByTestId("kpi-strip-cells")).toBeTruthy();
   });
 
-  it("applies every compact override only BELOW md", () => {
-    // From md the same node is a framed card again, which is why these are
-    // overrides rather than a variant. A missing `max-md:` here would compact
+  it("applies every compact override in the phone form only", () => {
+    // In the wide form the same node is a framed card again, which is why these are
+    // overrides rather than a variant. A missing variant would compact
     // the desktop strip too, and nothing else in the suite would notice.
     const { container } = render(Harness, { props: {} });
     const card = container.querySelector('[data-slot="stat-card"]')!;
@@ -45,7 +45,7 @@ describe("StatCardStrip density=compact", () => {
       .split(/\s+/)
       .filter((c) => c.includes("density=compact"));
     expect(compact.length).toBeGreaterThan(0);
-    for (const c of compact) expect(c).toContain(":max-md:");
+    for (const c of compact) expect(c).toContain(":kpis-phone:");
   });
 
   it("renders no fold and no summary without `collapsible`", () => {
@@ -66,16 +66,18 @@ describe("StatCardStrip density=compact", () => {
     expect(summary.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("keeps a strip that is folded on a phone OPEN from md", () => {
-    // The button that would reopen it is `md:hidden`, so a closed strip with
-    // no `md:grid-rows-[1fr]` would be a desktop strip nobody can unfold.
+  it("keeps a strip that is folded in the phone's form OPEN in the wide one", () => {
+    // The button that would reopen it is drawn in the phone form only, so a fold at
+    // every width would be a desktop strip nobody can unfold.
     render(Harness, { props: { collapsible: true, withSummary: true } });
     const panelId = screen
       .getByTestId("kpi-strip-summary")
       .getAttribute("aria-controls")!;
-    expect(document.getElementById(panelId)!.className).toContain(
-      "md:grid-rows-[1fr]",
-    );
+    const words = document.getElementById(panelId)!.className.split(/\s+/);
+    expect(words).toContain("grid-rows-[1fr]");
+    expect(words).toContain("kpis-phone:grid-rows-[0fr]");
+    expect(words).toContain("kpis-phone:invisible");
+    expect(screen.getByTestId("kpi-strip-summary").className).toMatch(/^hidden .*kpis-phone:flex/);
   });
 
   it("renders the meter above the cells, and only when asked", () => {
@@ -98,7 +100,7 @@ describe("StatCardStrip density=compact", () => {
     const cells = screen.getByTestId("kpi-strip-cells");
     expect(cells.children).toHaveLength(3);
     expect(cells.className).toContain(
-      "max-md:[&>*:nth-child(odd):last-child]:col-span-2",
+      "kpis-phone:[&>*:nth-child(odd):last-child]:col-span-2",
     );
   });
 

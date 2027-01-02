@@ -39,15 +39,19 @@ h1, and an h3 after it would break the page's heading order. */}
 | row-layout a (default), a single quick row unfiltered | „Alle“ is the checked radio but looks at rest: no lit chip means nothing narrows, as on a multiple row, and pink is a real pick only. row-layout b pinks it, c draws the ink ring | `QueryRow.svelte`, `knobs.ts` |
 | facet-trigger A | one „Filter“ button; active filters as a band of chips | `QueryRow.svelte` |
 | facet-trigger C | tokens in the field; the „Filter“ button stays | `QueryRow.svelte` |
-| below md | the quick row with „Filter (n)“ ahead of it, the summary line, the FilterSheet | `QueryRow.svelte` |
+| in the phone form: a row under 34rem of its own width; inside a ListHead that head's form | the quick row with „Filter (n)“ ahead of it, the summary line, the FilterSheet; while a selection runs the views and the quick rows step aside | `QueryRow.svelte` |
+| in the wide form up to 60rem of its own width | two lines: the search fills the first, beside a lead, the triggers, „+ Filter“, the sort and the tools on the second. A trigger that does not fit whole folds into „+ Filter“; none is cut | `QueryRow.svelte` |
 | ≥ 2240 with `rail` | the FacetRail holds the facets; only the search stays inline | `QueryRow.svelte`, `ListHead.svelte` |
-| from md, a one-line ResultLine | the last quick row and the ResultLine share one line, on one baseline, when both fit; when they do not, the ResultLine wraps to a band of its own and the chips keep their width. An error callout, the honesty hint or a year offer always give the ResultLine its own full-width band | `QueryRow.svelte` (`combine`) |
-| from md, an active facet folded into „+ Filter“ | the ResultLine names it after the count („· Projekt: Kinderferienprogramm“), so no active value stands nowhere | `QueryRow.svelte` (`foldedSummary`) |
+| in the wide form, a one-line ResultLine | the last quick row and the ResultLine share one line, on one baseline, when both fit; when they do not, the ResultLine wraps to a band of its own and the chips keep their width. An error callout, the honesty hint or a year offer always give the ResultLine its own full-width band | `QueryRow.svelte` (`combine`) |
+| in the wide form, an active facet folded into „+ Filter“ | the ResultLine names it after the count („· Projekt: Kinderferienprogramm“), so no active value stands nowhere | `QueryRow.svelte` (`foldedSummary`) |
 | `disabled` (a first load) or `status="offline"` | every part is inert and wears the one disabled look: the field its field-family look, every other part Button's 50 %; offline the ResultLine stays live and says why | `QueryRow.svelte` (`inertParts`) |
 | facet-trigger C, the token field on two lines | „Filter“ and sort stay on the field's first line | `QueryRow.svelte` |
 | a Quiet list opened filtered (a link, a bookmark, a view) | the tier rises to Search, so the filter shows with its count and its reset; it stays there after the reset, so the field never vanishes under the focus | `controller.ts` |
 
 <Canvas of={Stories.Anatomies} sourceState="none" withToolbar={false} />
+
+<a href="?path=/story/components-data-display-list-query-queryrow--list-page">List page</a> shows a
+whole page with key figures and rows; what decides between the two forms stands on the page of ListHead.
 
 ## 05 States
 

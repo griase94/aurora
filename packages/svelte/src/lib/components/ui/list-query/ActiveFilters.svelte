@@ -12,7 +12,7 @@
 		/** “Reset all”: search, every facet and the view. */
 		onReset: () => void;
 		/**
-		 * `band`: the removable chips (the filter-button and token layouts, and the default layout from md where a
+		 * `band`: the removable chips (the filter-button and token layouts, and the default layout in the wide form where a
 		 * filter is active that no trigger shows). `summary`: the phone's one
 		 * line, values only, ending in “Edit”.
 		 */

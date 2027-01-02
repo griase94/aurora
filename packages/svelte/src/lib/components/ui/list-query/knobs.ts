@@ -89,7 +89,7 @@ export type AllChipLook = "a" | "b" | "c";
 export const QUICK_ALL: AllChipLook = "b";
 
 /**
- * TF2-quick-phone, how a quick row's chips sit on a phone (below md), where
+ * TF2-quick-phone, how a quick row's chips sit in the phone form, where
  * „Beitrag 2026 · Alle · Unbezahlt 2.002 · Überfällig 2.002 · …“ is wider
  * than the screen.
  * - `scroll` (main): one scrolling line beside the label, a fade at the edge

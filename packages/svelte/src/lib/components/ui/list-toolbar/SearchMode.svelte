@@ -75,7 +75,7 @@
 			{value}
 			{placeholder}
 			aria-label={ariaLabel}
-			class="search-bare w-full ps-9 pe-11 {TOOLBAR_CONTROL}"
+			class="search-bare w-full ps-9 pe-11 {TOOLBAR_CONTROL} min-h-11!"
 			oninput={(e) => onInput(e.currentTarget.value)}
 			onkeydown={(e) => {
 				if (e.key === 'Escape') {

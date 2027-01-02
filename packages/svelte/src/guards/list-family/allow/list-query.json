@@ -14,10 +14,10 @@
   },
   "list-query/QueryRow.svelte": {
     "threshold": 4,
-    "viewport": 38
+    "viewport": 4
   },
   "list-query/ResultLine.svelte": {
-    "viewport": 11
+    "viewport": 4
   },
   "list-query/SearchField.svelte": {
     "viewport": 1
@@ -26,7 +26,6 @@
     "viewport": 1
   },
   "list-query/ViewTabs.svelte": {
-    "threshold": 9,
-    "viewport": 3
+    "threshold": 9
   }
 }

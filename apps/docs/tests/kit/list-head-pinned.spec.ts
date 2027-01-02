@@ -55,8 +55,8 @@ const box = (page: Page, selector: string) =>
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
     });
 
-// At 700 the page is a sheet under a higher bar, and the head still pins.
-for (const width of [320, 390, 700, 744]) {
+// From 544px of its own the head has its wide form, which does not pin (below).
+for (const width of [320, 390, 560]) {
   test(`${IN_SHELL}: the head rests under the shell's bar at ${width}`, async ({
     page,
   }) => {
@@ -110,7 +110,7 @@ test(`${IN_SHELL}: a row focused backwards is not behind the head at 390`, async
   expect(kept).toBeGreaterThanOrEqual(head.bottom);
 });
 
-for (const width of [768, 1440, 3440]) {
+for (const width of [700, 744, 768, 1440, 3440]) {
   test(`${IN_SHELL}: the head scrolls away and no row stands behind the bar at ${width}`, async ({
     page,
   }) => {
@@ -119,6 +119,10 @@ for (const width of [768, 1440, 3440]) {
     const shell = await box(page, '[data-slot="app-shell-topbar"]');
     const head = await box(page, '[data-slot="list-head-bar"]');
     expect(head.bottom).toBeLessThan(shell.bottom);
+    // Not pinned, so it does not say "stuck": the bar above keeps its fade.
+    await expect(
+      page.locator('[data-slot="list-head-bar"][data-stuck]'),
+    ).toHaveCount(0);
     expect(await rowTextIn(page, 0, shell.bottom)).toEqual([]);
   });
 }
@@ -888,10 +892,36 @@ test(`${IN_BAR}: at 390 search and selection leave the line where it is`, async 
   await stays();
 });
 
-test(`${IN_BAR}: at 700 the line rests under the bar, with its meta`, async ({
+test(`${IN_BAR}: a shell of 390 in a window of 1440 has its whole bar covered`, async ({
+  page,
+}) => {
+  await openBar(page, "", 1440);
+  // The gutter such a shell's page has, which no window class knows.
+  await page.locator('[data-slot="app-shell"]').evaluate((shell) => {
+    shell.parentElement!.style.cssText = "width: 390px";
+    const gutter = shell.querySelector<HTMLElement>(
+      '[data-slot="app-shell-main"] .px-4',
+    )!;
+    gutter.style.cssText = "padding-inline: 1rem; --au-page-pad: 1rem";
+  });
+  await expect(page.locator(LINE)).toHaveAttribute("data-takes-bar", "");
+  await scrollPage(page, 600);
+  await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
+  const line = await box(page, LINE);
+  const bar = await box(page, BAR);
+  expect(bar.right - bar.left).toBeLessThanOrEqual(390);
+  expect(line.left).toBeCloseTo(bar.left, 0);
+  expect(line.right).toBeCloseTo(bar.right, 0);
+  await expect.poll(() => barOpen(page)).toBe(0);
+});
+
+test(`${IN_BAR}: in a narrow column of a wider shell the line rests under the bar, with its meta`, async ({
   page,
 }) => {
   await openBar(page, "", 700);
+  await page
+    .getByTestId("list-head-scope")
+    .evaluate((head) => (head.style.maxWidth = "500px"));
   await scrollPage(page, 600);
   await expect(page.locator(LINE)).toHaveAttribute("data-stuck", "true");
   await expect(page.locator(LINE)).not.toHaveAttribute("data-takes-bar");

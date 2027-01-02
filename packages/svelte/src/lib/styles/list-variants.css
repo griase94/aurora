@@ -1,0 +1,69 @@
+/*
+ * The two forms of a list's parts as variants: `list-phone:` and `list-wide:`
+ * for the list head, the query row and the lines under them, `kpis-phone:` and
+ * `kpis-wide:` for a strip of key figures.
+ *
+ * THE RULE, once. A part has the phone form while it is under 34rem of its own
+ * width, and the wide form from there. Its box is a container (`list`, `kpis`:
+ * ui/_shared/list-forms.css), the nearest one answers, and the server's markup is
+ * right before any script runs. A line that stands in no head and no query row has
+ * no such box: it asks the window, under 48rem and from there. So does what stands in a
+ * part with the deprecated `narrowBy="window"` (`data-narrow-by`, and
+ * `data-kpis-narrow-by` on a strip), which is no such box either.
+ *
+ * Variants only: no rule here reaches the cascade, so the file needs no layer.
+ */
+
+@custom-variant list-phone {
+  @container list (width < 34rem) {
+    &:where(:not([data-narrow-by] *)) {
+      @slot;
+    }
+  }
+  @media (width < 48rem) {
+    &:where(
+      :not([data-list-measure="head"] *, [data-slot="query-row"] *),
+      [data-narrow-by] *
+    ) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant list-wide {
+  @container list (width >= 34rem) {
+    &:where(:not([data-narrow-by] *)) {
+      @slot;
+    }
+  }
+  @media (width >= 48rem) {
+    &:where(
+      :not([data-list-measure="head"] *, [data-slot="query-row"] *),
+      [data-narrow-by] *
+    ) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant kpis-phone {
+  @container kpis (width < 34rem) {
+    @slot;
+  }
+  @media (width < 48rem) {
+    &:where([data-kpis-narrow-by], [data-kpis-narrow-by] *) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant kpis-wide {
+  @container kpis (width >= 34rem) {
+    @slot;
+  }
+  @media (width >= 48rem) {
+    &:where([data-kpis-narrow-by], [data-kpis-narrow-by] *) {
+      @slot;
+    }
+  }
+}

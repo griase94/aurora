@@ -1,6 +1,8 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import ResultLine from "./ResultLine.svelte";
+	import ViewTabs from "./ViewTabs.svelte";
+	import ListStateLine from "../list-toolbar/ListStateLine.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -123,6 +125,30 @@
 			{/snippet}
 		</StateGrid>
 	{/snippet}
+</Story>
+
+<!-- Outside a list the lines ask the window for their form, and their box takes the width of what stands in it. For the width spec. -->
+<Story name="Lines alone" exportName="LinesAlone" asChild>
+	{#snippet lines(part: "result" | "state" | "views")}
+		{#if part === "result"}
+			<ResultLine def={KIT_MEMBERS_DEF} result={base} filtered onReset={() => {}} form="B" />
+		{:else if part === "state"}
+			<ListStateLine resultCount={3} totalCount={20} summaryText="Open" onReset={() => {}}>
+				{#snippet chips()}<span data-testid="alone-chip" class="text-sm">Status: open</span>{/snippet}
+			</ListStateLine>
+		{:else}
+			<ViewTabs views={[{ id: "open", label: "Open", params: "" }]} active="open" hrefFor={() => "#"} onSelect={() => {}} onSave={() => {}} />
+		{/if}
+	{/snippet}
+	<div class="flex flex-col gap-6">
+		{#each ["result", "state", "views"] as const as part (part)}
+			<div data-testid="alone-block-{part}">{@render lines(part)}</div>
+			<div data-testid="alone-narrow-{part}" class="w-80 max-w-full">{@render lines(part)}</div>
+			<div data-testid="alone-fit-{part}" class="w-fit max-w-full">{@render lines(part)}</div>
+			<div data-testid="alone-cell-{part}" class="grid grid-cols-[auto_1fr]">{@render lines(part)}<span>Next</span></div>
+			<div data-testid="alone-row-{part}" class="flex items-center gap-2">{@render lines(part)}<button type="button">Next</button></div>
+		{/each}
+	</div>
 </Story>
 
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>

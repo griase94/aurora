@@ -15,7 +15,7 @@
 	 */
 	import { CountBadge } from '../count-badge/index.js';
 	import { TOOLBAR_BUTTON } from './toolbar-class.js';
-	import { downloadName, inlineClass, type ToolbarAction } from './tiers.js';
+	import { downloadName, rowInlineClass, type ToolbarAction } from './tiers.js';
 
 	let { actions }: { actions: readonly ToolbarAction[] } = $props();
 
@@ -41,7 +41,7 @@
 </script>
 
 {#each inline as action (action.id)}
-	<div class={inlineClass(action.inlineFrom)}>
+	<div class={rowInlineClass(action.inlineFrom)}>
 		{#if action.href}
 			<!-- eslint-disable svelte/no-navigation-without-resolve -- caller-supplied in-app route -->
 			<a

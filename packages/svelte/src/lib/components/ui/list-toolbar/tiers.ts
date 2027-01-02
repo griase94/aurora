@@ -16,19 +16,27 @@
  *
  * The tiers are the measured ones from the width probe:
  *
- *   'md'    ≥ 768  — the query row's second line, beside the triggers that
- *                    fold into „+ Filter“ as the room runs out: the one
- *                    primary bulk action of a list (Mitglieder's „Erinnern“,at 768 it hid behind a dot on the ⋯)
+ *   'md'    a head in its wide form (outside a list's head: a window
+ *                    from 768): the query row's second line, beside the
+ *                    triggers that fold into „+ Filter“ as the room runs out:
+ *                    the one primary bulk action of a list (Mitglieder's
+ *                    „Erinnern“, at 768 it hid behind a dot on the ⋯)
  *   'lg'    ≥ 1024 — the row has 720px; a mid-weight door fits
  *   'xl'    ≥ 1280 — the row has 976px; a second and third word fit
  *   'never' —        an action that is always a menu entry, whatever the
  *                    width. „Auswählen" is the example: a once-a-year action
  *                    with ONE place and one test path is worth more than a
  *                    button that appears at 1280 and vanishes at 1279.
+ *
+ * 'lg' and 'xl' stay steps of the WINDOW: an app chose them by name against
+ * its own shell, and no width of the head gives today's answer at 1024, 1280
+ * and 1440 at once (a page without a shell is 60rem wide at 1024, one beside a
+ * sidebar at 1280 just over that). A head in the phone form holds every action in
+ * its ⋯, whatever the window measures; that is ListHead's doing.
  */
 import type { Component } from "svelte";
 
-/** The width from which an action may claim its inline place. */
+/** The width from which an action may claim its inline place: `md` is the list head's wide form, `lg` and `xl` of the window. */
 export type ActionTier = "md" | "lg" | "xl" | "never";
 
 export interface ToolbarAction {
@@ -126,8 +134,19 @@ export function inlineClass(tier: ActionTier): string {
 }
 
 /**
+ * {@link inlineClass} for the row of a list's head, where `md` is the head's
+ * wide form: inside a head its form answers, outside one the window. The menu is portalled out of
+ * the head and cannot ask it, so ToolbarOverflow leaves `md` out of the row's
+ * menu: where the row is drawn, that action stands in it.
+ */
+export function rowInlineClass(tier: ActionTier): string {
+  return tier === "md" ? "list-phone:hidden" : inlineClass(tier);
+}
+
+/**
  * The mirror of {@link inlineClass}: the class that shows a menu entry
- * exactly where its inline twin is absent.
+ * exactly where its inline twin is absent. Both ask the window at every tier,
+ * so a row of an app's own holds each action once wherever it stands.
  *
  * `inlineClass` and `menuClass` are complements by construction — that is the
  * whole invariant, and `tiers.test.ts` pins it as one over every tier rather
@@ -151,7 +170,7 @@ export function hasOverflowAt(
 ): boolean {
   return actions.some((a) => {
     if (a.inlineFrom === "never") return true;
-    if (bp === "base") return true; // below md nothing is inline
+    if (bp === "base") return true; // in the phone form nothing is inline
     if (bp === "md") return a.inlineFrom === "lg" || a.inlineFrom === "xl";
     if (bp === "lg") return a.inlineFrom === "xl";
     return false; // ≥ xl everything but 'never' is inline
@@ -180,9 +199,9 @@ export function overflowClass(
 /**
  * The sum of the counts an action list carries.
  *
- * The ⋯ trigger uses it for the badge it wears BELOW md, where every action is
+ * The ⋯ trigger uses it for the badge it wears in the phone form, where every action is
  * collapsed and the number is the reason to open the menu at all („2 warten").
- * Above md the same information is a plain dot — see {@link overflowDotClass}.
+ * In the wide form the same information is a plain dot — see {@link overflowDotClass}.
  */
 export function overflowCount(actions: readonly ToolbarAction[]): number {
   return actions.reduce((sum, a) => sum + (a.count ?? 0), 0);

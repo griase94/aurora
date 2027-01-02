@@ -116,7 +116,7 @@
 	/** Proof for the Escape row of the keymap table. */
 	async function proveEscapeClears({ canvasElement }: { canvasElement: HTMLElement }) {
 		const canvas = within(canvasElement);
-		// The width decides which field stands: the row's input from md, the
+		// The width decides which field stands: the row's input in the wide form, the
 		// title bar's SearchMode below it. Both clear on Escape, so the play
 		// proves whichever one a reader sees (it threw at 390 by focusing the
 		// hidden row input).
@@ -143,7 +143,7 @@
 		source: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte",
 		anatomy: [
 			{ n: 1, label: "Hero — h1, meta, the one primary action", selector: '[data-slot="list-head-hero"]' },
-			{ n: 2, label: "Title bar — sticks below md and carries the tools there", selector: '[data-slot="list-head-bar"]' },
+			{ n: 2, label: "Title bar — sticks in the phone form and carries the tools there", selector: '[data-slot="list-head-bar"]' },
 			{ n: 3, label: "Row 1 — lens, search, filter, sort, actions", selector: '[data-slot="toolbar-row"]' },
 			{ n: 4, label: "Row 2 — the state band (ListStateLine)", selector: '[data-slot="list-state"]' },
 			{ n: 5, label: "The list body — rows, empty state, pagination", selector: '[data-slot="list-body"]' },
@@ -159,16 +159,16 @@
 		canon: [
 			{
 				size: "Toolbar control",
-				classes: "TOOLBAR_CONTROL — h-11 md:h-10 rounded-control border-field-edge bg-(--au-field-ground)",
+				classes: "TOOLBAR_CONTROL — h-10 pointer-coarse:h-11 rounded-control border-field-edge bg-(--au-field-ground)",
 				guard: "tests/unit/control-height-canon.test.ts",
 			},
 			{
 				size: "Head primary",
-				classes: 'Button size="md" + PRIMARY_COMPACT — 44 px square below md, h-10 with its word from md',
+				classes: 'Button size="md" + PRIMARY_COMPACT — a square in the phone form, with its word from there',
 				guard: "tests/unit/kit-adoption-guard.test.ts",
 			},
 			{
-				size: "Title bar below md",
+				size: "Title bar in the phone form",
 				classes: "h-11 — 44 px, the touch floor",
 				guard: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.test.ts",
 			},
@@ -178,7 +178,7 @@
 				guard: "apps/docs/tests/kit/lists-chrome-geometry.spec.ts",
 			},
 		],
-		tokens: ["--hairline", "--ink-900", "--ink-500", "--card", "--au-list-max-width", "--au-list-center", "--au-page-pad"],
+		tokens: ["--hairline", "--ink-900", "--ink-500", "--card", "--au-list-max-width", "--au-list-center", "--au-list-line-gap", "--au-list-quick-align", "--au-page-pad"],
 		related: ["FilterChips", "SelectionBar", "StatCardStrip", "EntityRow", "PageHeader"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/list-toolbar/ListHead.test.ts",
@@ -189,25 +189,25 @@
 				date: "2026-09-15",
 				ruling:
 					"ListHead replaces PageHeader + ListToolbar on every list; the order hero → KPI → tools → list belongs to the Kit, not the page.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:285",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:329",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1234",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1307",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1600",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1696",
 			},
 			{
 				date: "2026-09-28",
 				ruling:
 					"Head and toolbar primaries move from size=cta to size=row, byte-identical to the old cta, so no head moves a pixel; cta itself became a flat 44 px for form submits.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/toolbar-class.ts:77",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/toolbar-class.ts:55-57",
 			},
 		],
 		knownIssues: [],
@@ -225,7 +225,7 @@
 		parameters: {
 			// The two phone surfaces of this head — the sort sheet and the ⋯ sheet —
 			// open by writing the router's state (SortButton.svelte:214,
-			// ToolbarOverflow.svelte:79), which in the Handbuch is the story router
+			// ToolbarOverflow.svelte:82), which in the Handbuch is the story router
 			// (apps/docs/src/lib/kit/fixtures/router.svelte.ts). Its own `pushState`
 			// only logs the call, so without this they could be pressed and nothing
 			// would happen.
@@ -242,6 +242,7 @@
 				description:
 					"Row 1 or a line of its own — measured, not chosen: from 1280 up the row cannot hold five counted chips beside the search: at 1440 it stands at its 1136 cap and they still spill (ListHead.svelte:203-214).",
 			},
+			narrowBy: { type: "string", control: false, table: { disable: true } }, // the deprecated way back, for the width spec
 			rail: { control: "boolean" },
 			sticky: { control: "boolean" },
 			title: { control: "text" },
@@ -381,15 +382,15 @@
 
 <!-- The filter surface is rendered TWICE with different placements, and the
      caller renders exactly one carrier per placement — the contract `ListHead`
-     states for `filter` (ListHead.svelte:224-230). -->
+     states for `filter` (ListHead.svelte:224-233). -->
 {#snippet filterTrigger(placement: "row" | "bar")}
 	{#if placement === "row"}
-		<button type="button" class="max-md:hidden {TOOLBAR_BUTTON}" onclick={fn()}>
+		<button type="button" class={TOOLBAR_BUTTON} onclick={fn()}>
 			<SlidersHorizontal class="size-4 shrink-0" aria-hidden="true" />
 			Filter
 		</button>
 	{:else}
-		<Button variant="ghost" size="icon-toolbar" class="md:hidden" aria-label="Filter öffnen" onclick={fn()}>
+		<Button variant="ghost" size="icon-toolbar" aria-label="Filter öffnen" onclick={fn()}>
 			<SlidersHorizontal class="size-5" aria-hidden="true" />
 		</Button>
 	{/if}
@@ -706,6 +707,50 @@
 </Story>
 
 <!--
+	One head in boxes of several widths, in one window: under 34rem (544 px) of its own
+	width it has the phone form, from there the wide one.
+-->
+<Story name="Own width" exportName="OwnWidth" asChild>
+	<div class="flex flex-col gap-10">
+		{#each [0, 400, 543, 544, 720] as width (width)}
+			<section>
+				<p class="mb-2 text-meta font-medium text-ink-500">{width ? `${width} px` : "The whole width"}</p>
+				<div data-testid="own-width-{width}" class="max-w-full" style:width={width ? `${width}px` : undefined}>
+					<ListHead
+						title="Mitglieder"
+						meta={metaLine}
+						primary={primaryAction}
+						kpi={kpiStrip}
+						search={SEARCH}
+						lens={lensChips}
+						filter={filterTrigger}
+						sort={sortControl}
+						actions={ACTIONS}
+						children={listBody}
+					/>
+				</div>
+			</section>
+		{/each}
+	</div>
+</Story>
+
+<!-- A narrow head in the rows of a wide one: the nearest one answers. For the width spec. -->
+<Story name="Nested forms" exportName="NestedForms" argTypes={{ inner: { type: "string", control: false, table: { disable: true } } } as never}>
+	{#snippet template(args)}
+	{@const a = args as unknown as { narrowBy?: "window"; inner?: "window" }}
+	{#snippet strip()}<StatCardStrip children={kpiCards} />{/snippet}
+	{#snippet nested()}
+		<div data-testid="nested" class="max-w-full" style:width="400px">
+			<ListHead title="Mitglieder" narrowBy={a.inner} kpi={strip} search={SEARCH} sort={sortControl} children={listBody} />
+		</div>
+	{/snippet}
+	<div data-testid="outer">
+		<ListHead title="Mitglieder" narrowBy={a.narrowBy} kpi={strip} search={SEARCH} sort={sortControl} children={nested} />
+	</div>
+	{/snippet}
+</Story>
+
+<!--
 	No page column around the head, on purpose: at 2560 or 3440 the head, its
 	figures and its rows stop at the list measure by themselves. The article
 	keeps the head's <header> from being the canvas's banner landmark.
@@ -924,7 +969,7 @@
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:609) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:717) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>

@@ -106,7 +106,7 @@
 				pr: "app#331",
 				ruling:
 					"The order hero → key figures → toolbar → list belongs to the kit: three booking lists put their toolbar between the hero and the key figures, and nothing but habit kept the other six from drifting the same way.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:307",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:364",
 			},
 			{
 				date: "2026-09-15",
@@ -197,12 +197,12 @@
 
 {#snippet filterTrigger(placement: "row" | "bar")}
 	{#if placement === "row"}
-		<button type="button" class="max-md:hidden {TOOLBAR_BUTTON}" onclick={fn()}>
+		<button type="button" class={TOOLBAR_BUTTON} onclick={fn()}>
 			<SlidersHorizontal class="size-4 shrink-0" aria-hidden="true" />
 			Filter
 		</button>
 	{:else}
-		<Button variant="ghost" size="icon-toolbar" class="md:hidden" aria-label="Filter öffnen" onclick={fn()}>
+		<Button variant="ghost" size="icon-toolbar" aria-label="Filter öffnen" onclick={fn()}>
 			<SlidersHorizontal class="size-5" aria-hidden="true" />
 		</Button>
 	{/if}

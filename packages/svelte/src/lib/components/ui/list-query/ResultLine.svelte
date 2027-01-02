@@ -8,8 +8,8 @@
 
 	/**
 	 * Where the unfiltered sum stands: everywhere (`true`), nowhere (`false`),
-	 * or only below a breakpoint (`'md'`, `'lg'`) where no KPI or column head
-	 * already says it.
+	 * or only while the list is narrow (`'md'`: in the phone form;
+	 * `'lg'`: up to a 64rem window) where no KPI or column head already says it.
 	 */
 	export type SumAtRest = boolean | 'md' | 'lg';
 
@@ -82,14 +82,14 @@
 		 */
 		headCount?: boolean;
 		/**
-		 * Below md: the active filters in one reading (“Open · Customer ·
+		 * In the phone form: the active filters in one reading (“Open · Customer ·
 		 * 2026”) after the count. One block instead of a summary line plus a
 		 * count line, so a phone's head stays short; “Filter (n)” right above
-		 * opens the sheet, and from md the triggers say it.
+		 * opens the sheet, and in the wide form the triggers say it.
 		 */
 		summary?: string;
 		/**
-		 * From md: the active facets the query row folded into “Add filter”
+		 * In the wide form: the active facets the query row folded into “Add filter”
 		 * (“Project: Website relaunch”), after the count. A folded value
 		 * stands on no trigger, and its number alone does not say which.
 		 */
@@ -98,12 +98,12 @@
 		 * Unfiltered, the line still states the scope's sum on the right
 		 * (“open €25,875.00”): the answer in the ledger's own numbers before
 		 * anything narrows. Off where a KPI strip already says it (ListHead
-		 * with `kpi`); `'md'` or `'lg'` keeps it below that width only (an
-		 * inbox: from lg its cockpit says it). Default true.
+		 * with `kpi`); `'md'` keeps it in the phone form only, `'lg'` up to a
+		 * 64rem window (an inbox: from there its cockpit says it). Default true.
 		 */
 		sumUnfiltered?: SumAtRest;
 		/**
-		 * What the line holds on its trailing side from md while it shows no
+		 * What the line holds on its trailing side in the wide form while it shows no
 		 * sum: the list's column heads (“Fee 2026 · unpaid”). The
 		 * heads then share the line's band instead of a row of their own, so
 		 * the band is there at rest and the first keystroke or chip moves no
@@ -123,6 +123,8 @@
 	 * („offen 1.284,50 €“). A mixed list (Transaktionen) shows its two signs
 	 * apart in their money roles, never one net figure. Never pink.
 	 *
+	 * - Phone or not is the answer of the query row or the head around it; alone
+	 *   the line asks the window (styles/list-variants.css).
 	 * - One always-mounted line with reserved height: the count changing never
 	 *   shifts the list (CLS 0). The figures crossfade in 150 ms; no digit roll.
 	 * - Announced politely through its own status region, 500 ms after the
@@ -245,17 +247,17 @@
 	 */
 	const quietStatus = $derived(status === 'ok' || (status === 'error' && errorInBody));
 	/**
-	 * The heads stand in the band from md wherever no sum takes their place:
-	 * a sum at rest that stands below md only leaves the band to them there.
+	 * The heads stand in the band in the wide form wherever no sum takes their place:
+	 * a sum at rest that stands in the phone form only leaves the band to them there.
 	 */
 	const showHeads = $derived(!!heads && form !== 'C' && quietStatus && (!showSum || sumUntil !== null));
-	/** Where the heads give way to the sum (`sumUnfiltered: 'lg'`: md to lg). */
-	const headsHidden = $derived(showSum && sumUntil === 'lg' ? 'max-lg:hidden' : 'max-md:hidden');
+	/** Where the heads give way to the sum (`sumUnfiltered: 'lg'`: the wide form up to lg). */
+	const headsHidden = $derived(showSum && sumUntil === 'lg' ? 'max-lg:hidden list-phone:hidden' : 'list-phone:hidden');
 	/** The line holds words at every width (the sum at rest may not). */
 	const lineFull = $derived(!!countText || canReset || !!summary || (!!unsearched && status === 'ok'));
 	/**
 	 * Where the band has nothing to show, it gives its height back (and the
-	 * QueryRow its gap): below md, from md to lg, from lg. An unfiltered
+	 * QueryRow its gap): the phone form, the wide one up to lg, from lg. An unfiltered
 	 * list with its count in the head and no sum keeps no dead band; one
 	 * with its sum or its heads at rest keeps the band, so the first
 	 * keystroke moves no row.
@@ -274,7 +276,7 @@
 
 	/** The count line's classes for the widths where it has nothing to show. */
 	const lineHidden = $derived(
-		cn(emptyAt.includes('sm') && 'max-md:hidden', emptyAt.includes('md') && 'md:max-lg:hidden', emptyAt.includes('lg') && 'lg:hidden')
+		cn(emptyAt.includes('sm') && 'list-phone:hidden', emptyAt.includes('md') && 'list-wide:max-lg:hidden', emptyAt.includes('lg') && 'list-wide:lg:hidden')
 	);
 
 	// ── the announcement ───────────────────────────────────────────────────
@@ -359,7 +361,7 @@
 			{#if status === 'error' && onRetry}
 				<button
 					type="button"
-					class={cn(LQ_LINK_BOX, 'max-md:-ms-1')}
+					class={cn(LQ_LINK_BOX, 'list-phone:-ms-1')}
 					aria-busy={retrying || undefined}
 					onclick={onRetry}
 					{@attach handOffFocus()}
@@ -395,11 +397,11 @@
 				<!-- Count and summary touch (no whitespace between them): the „ · “
 				     carries its own equal space on both sides. -->
 				{#if !countText}&#8203;{/if}{#key countText}<span class="lq-fade font-medium tabular-nums text-ink-900">{countText}</span>{/key}{#if summary}<span
-						class="md:hidden"
+						class="list-wide:hidden"
 						data-testid="list-query-summary"
 						><span aria-hidden="true">&nbsp;·&nbsp;</span><span class="sr-only">{t.activeFiltersPrefix}&nbsp;</span>{summary}</span
 					>{/if}{#if foldedSummary}<span
-						class="max-md:hidden"
+						class="list-phone:hidden"
 						data-testid="list-query-folded"
 						><span aria-hidden="true">&nbsp;·&nbsp;</span><span class="sr-only">{t.alsoFilteredPrefix}&nbsp;</span>{foldedSummary}</span
 					>{/if}
@@ -414,7 +416,7 @@
 			{#if canReset}
 				<button
 					type="button"
-					class={cn(LQ_LINK_BOX, 'relative max-md:-ms-1')}
+					class={cn(LQ_LINK_BOX, 'relative list-phone:-ms-1')}
 					onclick={() => onReset?.()}
 					data-testid="list-query-reset"
 				>
@@ -428,8 +430,8 @@
 					class={cn(
 						'ms-auto min-w-0 text-end tabular-nums',
 						!sumInset && 'pe-4 @[30rem]/qr:pe-16',
-						sumUntil === 'md' && 'md:hidden',
-						sumUntil === 'lg' && 'lg:hidden'
+						sumUntil === 'md' && 'list-wide:hidden',
+						sumUntil === 'lg' && 'list-wide:lg:hidden'
 					)}
 					style:padding-inline-end={sumInset}
 					data-testid="list-query-sum"

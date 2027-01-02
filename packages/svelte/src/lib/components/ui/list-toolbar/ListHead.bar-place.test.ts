@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Harness from "./ListHead.test.svelte";
-import { selection } from "./ListHead.test.fixtures.js";
+import { selection, wideHead, wideWindow } from "./ListHead.test.fixtures.js";
 import { BAR_PLACE_FLAG } from "./bar-place.js";
 
 /** A stand-in for the app shell's markup, its bar 56px tall. */
@@ -26,22 +26,14 @@ function shell({ model = "auto", bottom = true, own = "" } = {}) {
 }
 
 let narrow = true;
-let belowMd = true;
+let phone = true;
 let report: Array<(entries: unknown[]) => void> = [];
 
 beforeEach(() => {
   narrow = true;
-  belowMd = true;
+  phone = true;
   report = [];
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((media: string) => ({
-      media,
-      matches: belowMd && media.includes("48rem"),
-      addEventListener() {},
-      removeEventListener() {},
-    })),
-  );
+  wideHead(() => !phone);
   vi.stubGlobal(
     "IntersectionObserver",
     class {
@@ -76,6 +68,7 @@ afterEach(() => {
   cleanup();
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const line = () => screen.getByTestId("list-head");
@@ -103,7 +96,7 @@ describe("ListHead pinAt", () => {
     expect(takes()).toBe(false);
     expect(line().contains(screen.getByTestId("meta-content"))).toBe(true);
     expect(line().hasAttribute("style")).toBe(false);
-    expect(line().className).toContain("max-md:border-b");
+    expect(line().className).toContain("list-phone:border-b");
     expect(screen.getByTestId("list-head-scope").className).not.toContain(
       BAR_PLACE_FLAG,
     );
@@ -179,7 +172,7 @@ describe("ListHead pinAt", () => {
     expect(takes()).toBe(true);
   });
 
-  it("bar: does nothing without a shell, unpinned, in a wide shell, from md, or over a strip of links", async () => {
+  it("bar: does nothing without a shell, unpinned, in a wide shell, in the wide form, or over a strip of links", async () => {
     await mount({ pinAt: "bar" }, document.body);
     expect(takes()).toBe(false);
     cleanup();
@@ -198,7 +191,7 @@ describe("ListHead pinAt", () => {
     await mount({ pinAt: "bar" }, shell({ model: "top" }).box);
     expect(takes()).toBe(true);
     cleanup();
-    belowMd = false;
+    phone = false;
     await mount({ pinAt: "bar" });
     expect(takes()).toBe(false);
   });
@@ -206,6 +199,33 @@ describe("ListHead pinAt", () => {
   it("bar: a line without anything in it leaves the bar where it is", async () => {
     await mount({ pinAt: "bar", withTitle: false, withPrimary: false });
     expect(takes()).toBe(false);
+  });
+
+  it("a selection that empties the line lets it go, and its rows stay", async () => {
+    wideWindow();
+    const search = { value: "", placeholder: "Search", "aria-label": "Search", onValueChange: () => {} };
+    for (const pinAt of ["bar", "under-bar"]) {
+      const view = await mount({ pinAt, search, withTitle: false, withPrimary: false });
+      expect(takes()).toBe(pinAt === "bar");
+      expect(line().className).toContain("list-phone:sticky");
+      await view.rerender({ selection: selection() });
+      expect(takes()).toBe(false);
+      expect(line().className).not.toContain("list-phone:sticky");
+      expect(line().className).toContain("list-phone:border-b");
+      await view.rerender({ withTitle: true });
+      expect(takes()).toBe(pinAt === "bar");
+      expect(line().className).toContain("list-phone:sticky");
+      cleanup();
+    }
+  });
+
+  it("bar: as wide as the bar in every window, under the bar only in a phone's", async () => {
+    const bleed = () => line().className.split(" ").filter((c) => c.includes("list-phone:-mx-"));
+    await mount({ pinAt: "bar" });
+    expect(bleed()).toEqual([expect.stringMatching(/^list-phone:/)]);
+    cleanup();
+    await mount({});
+    expect(bleed()).toEqual([expect.stringMatching(/^max-md:/)]);
   });
 
   it("bar: a line too tall for the window leaves the bar where it is", async () => {
