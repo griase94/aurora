@@ -1,7 +1,7 @@
 /**
  * ListStateLine contract („Zeile 2" of a list head).
  *
- * The line has two SHAPES — removable chips from md, one sentence below it —
+ * The line has two SHAPES — removable chips in the wide form, one sentence in the phone form —
  * and the thing worth guarding is which parts exist once and which exist per
  * shape. `toolbar-state-reset` resolving to two elements would break every
  * strict locator that reaches for it, and that is the failure this file is

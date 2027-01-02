@@ -21,11 +21,12 @@
 
 @layer aurora.components {
   /* The wide form in a small window: its field is 44px high there
-     (toolbar-class.ts), and so are the buttons beside it, also with a mouse. */
+     (toolbar-class.ts), and so are the buttons beside it, also with a mouse. The chips of a quick row
+     are not, and the row's name stands level with them. */
   @media (width < 48rem) {
     @container list (width >= 34rem) {
       [data-slot="toolbar-row"],
-      [data-slot="query-row"] > * {
+      [data-slot="query-row"] > :not([data-quick-phone]) {
         --au-control-h-row: 2.75rem;
       }
     }

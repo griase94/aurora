@@ -9,13 +9,15 @@
 - New in a narrow column of a wide window: the phone form. The head has icons on a title line that pins, the
   act on a line of its own and the filters behind one button. The strip has two columns, in
   `density="compact"` one card with hairlines.
-- The cards of a strip from 34 to 45rem wide may go down to 120 px, so five can stand in one row where they stood
-  4 + 1.
+- The cards of a strip from 34 to 45rem wide may go down to 120 px, not 160, so more of them stand in one row:
+  five from about 41rem.
 - To keep the old form for now, set `narrowBy="window"` on the `ListHead`, and on a `QueryRow` or a
   `StatCardStrip` that stands in no head: the phone form in a window under 768 px, the wide one from there,
   at any width of the part. What stands inside follows it, a head in the rows too. The upgrade command sets it.
 - `narrowBy` is deprecated from the start, with `"window"` as its only value: it is there for moving over, and
-  the next cleanup release takes it out. Take the new form list by list and drop the prop.
+  a cleanup release takes it out once no app keeps it. Take the new form for all lists at once, through the
+  upgrade command: while an app keeps the old look, the command puts the prop back where it is missing. By hand,
+  take it from a head together with the strips and rows in it, since a part's own value wins.
 - `narrowBy="window"` is the old look as a whole. It brings back the cap of the search, the place of a selection
   on the first of two lines, the 8 px between the lines and the place of a quick row's name as well, without the
   recipes of their own, and it makes the head no size container. Only the list that moved when a selection
@@ -158,8 +160,8 @@
     {
       "components": ["stat-card"],
       "look": "changed",
-      "was": "A strip of key figures had two columns in every window under 768 px. In a narrow column of a wide window its cards wrapped as they fitted, 2 + 2 or 3 + 1. A card was at least 160 px wide, so in a strip of 34 to 45rem five stood 4 + 1. The `class` of a compact strip styled its card.",
-      "now": "From 544 px of its own width the cards stand in a row, four side by side on a small tablet. In a strip of 34 to 45rem a card may go down to 120 px, so five stand in one row; under that they have two columns, and with `density=\"compact\"` one card with hairlines. The `class` of a compact strip places the box around that card, and the strip fills its box.",
+      "was": "A strip of key figures had two columns in every window under 768 px. In a narrow column of a wide window its cards wrapped as they fitted, 2 + 2 or 3 + 1. A card was at least 160 px wide. The `class` of a compact strip styled its card.",
+      "now": "From 544 px of its own width the cards stand in a row, four side by side on a small tablet. In a strip of 34 to 45rem a card may go down to 120 px, so five stand in one row from about 41rem. Under 544 px they have two columns, and with `density=\"compact\"` one card with hairlines. The `class` of a compact strip places the box around that card, and the strip fills its box.",
       "keep": {
         "prop": {
           "component": "StatCardStrip",

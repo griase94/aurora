@@ -5,7 +5,7 @@
  * to `<body>` and the next Tab start at „Zum Inhalt springen“ (WCAG 2.4.3).
  *
  * It lands on the list's search: the field where it is drawn (the query row
- * from md, the title bar's SearchMode on a phone), else the title bar's
+ * in the wide form, the title bar's SearchMode in the phone form), else the title bar's
  * search button that opens it. Searched inside the list head's scope, so a
  * screen with two lists keeps focus on the one that was reset.
  */

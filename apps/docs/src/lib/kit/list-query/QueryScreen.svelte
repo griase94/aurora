@@ -44,7 +44,7 @@
 		tone?: TriggerTone;
 		/** How „Alle“ looks while nothing narrows. */
 		allChip?: AllChipLook;
-		/** TF2-quick-phone: the quick row below md (QUICK_PHONE in list-query/knobs.ts). */
+		/** TF2-quick-phone: the quick row in the phone form (QUICK_PHONE in list-query/knobs.ts). */
 		quickPhone?: QuickPhone;
 		resultForm?: ResultLineForm;
 		viewPlacement?: ViewPlacement;

@@ -1124,6 +1124,25 @@ test("the label of a chip row that wraps stands on its first line", async ({
   expect(Math.abs(kept - row.y - row.height / 2)).toBeLessThanOrEqual(1);
 });
 
+test("the label of a quick row is level with its chips in a small window", async ({
+  page,
+}) => {
+  await open(page, QUERY, 744);
+  const middle = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return (r.top + r.bottom) / 2;
+      });
+  const label = await middle('[data-testid^="list-query-quick-label-"]');
+  const chip = await middle(
+    '[data-testid^="list-query-quick-"] [role="radio"]',
+  );
+  expect(Math.abs(label - chip)).toBeLessThanOrEqual(0.5);
+});
+
 test("the state band beside a rail has the head's form, not one of its own", async ({
   page,
 }) => {
